@@ -1,0 +1,16 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /residents/{resident}/{fileName} {
+      // Needed so the website can get a download URL after uploading.
+      allow read: if resident.matches('^[0-9]{8}$');
+
+      // Images only, max 10 MB, no overwriting or deleting from the client.
+      allow create: if resident.matches('^[0-9]{8}$')
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+
+      allow update, delete: if false;
+    }
+  }
+}

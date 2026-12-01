@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vitalis · Memories</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <span class="brand">Vitalis</span>
+      <nav><a href="#" aria-current="page">Memories</a></nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="demo-banner" id="demo-banner" hidden>
+      Demo mode: Firebase isn't configured yet, so memories are saved in this browser only.
+    </p>
+
+    <section class="intro">
+      <h1>Share a memory</h1>
+      <p>Photos and videos you share here appear on the memory screens in the home when your loved one scans their bracelet. Tapping the screen shows your note.</p>
+    </section>
+
+    <!-- Step 1: resident number -->
+    <section class="card" id="step-resident">
+      <h2><span class="step-num">1</span> Resident number</h2>
+      <form id="resident-form" novalidate>
+        <label for="resident-number">The 8-digit number you received from Vitalis</label>
+        <div class="inline">
+          <input id="resident-number" name="resident" inputmode="numeric" autocomplete="off"
+                 maxlength="8" placeholder="12345678" pattern="\d{8}" required />
+          <button type="submit">Continue</button>
+        </div>
+        <p class="error" id="resident-error" role="alert"></p>
+      </form>
+      <p class="current" id="resident-current" hidden>
+        Sharing with resident <strong id="resident-display"></strong>
+        <button type="button" class="link" id="resident-change">Change</button>
+      </p>
+    </section>
+
+    <!-- Step 2: the memory -->
+    <section class="card" id="step-memory" hidden>
+      <h2><span class="step-num">2</span> Add a memory</h2>
+      <form id="memory-form" novalidate>
+        <div class="segmented" role="radiogroup" aria-label="Memory type">
+          <label><input type="radio" name="type" value="photo" checked /> <span>Photo</span></label>
+          <label><input type="radio" name="type" value="video" /> <span>Video link</span></label>
+        </div>
+
+        <div id="photo-fields">
+          <label class="dropzone" id="dropzone">
+            <input type="file" id="photo-input" accept="image/*" />
+            <img id="photo-preview" alt="" hidden />
+            <span id="dropzone-text">Choose a photo or drag it here</span>
+          </label>
+        </div>
+
+        <div id="video-fields" hidden>
+          <label for="video-input">Link to the video</label>
+          <input id="video-input" type="url" placeholder="https://www.youtube.com/watch?v=…" />
+          <p class="hint">YouTube, Vimeo, or a direct link to a video file (.mp4, .webm).</p>
+        </div>
+
+        <label for="note-input">Note <span class="optional">(optional)</span></label>
+        <textarea id="note-input" rows="4" maxlength="1000"
+                  placeholder="e.g. Your granddaughter Emma at her first day of school, September 2026."></textarea>
+        <p class="hint"><span id="note-count">0</span>/1000 — shown when the screen is tapped.</p>
+
+        <p class="error" id="memory-error" role="alert"></p>
+        <div class="progress" id="progress" hidden><div id="progress-bar"></div></div>
+        <button type="submit" id="submit-button">Share memory</button>
+        <p class="success" id="memory-success" role="status" hidden>Memory shared ✓ It will show on the screens next time the bracelet is scanned.</p>
+      </form>
+    </section>
+
+    <!-- Already shared -->
+    <section class="card" id="step-list" hidden>
+      <h2>Shared with this resident</h2>
+      <p class="hint" id="list-empty">Nothing shared yet.</p>
+      <ul class="memory-grid" id="memory-list"></ul>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /residents/{resident}/memories/{memoryId} {
+      // Screens and the website read a resident's memories by number.
+      allow read: if resident.matches('^[0-9]{8}$');
+
+      // Anyone can add a well-formed memory; nobody can edit or delete from the client.
+      allow create: if resident.matches('^[0-9]{8}$')
+        && request.resource.data.keys().hasAll(['type', 'url', 'note', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['type', 'url', 'storagePath', 'videoProvider', 'videoId', 'note', 'createdAt'])
+        && request.resource.data.type in ['photo', 'video']
+        && request.resource.data.url is string
+        && request.resource.data.url.size() < 2048
+        && request.resource.data.url.matches('^https://.*')
+        && request.resource.data.note is string
+        && request.resource.data.note.size() <= 1000
+        && request.resource.data.createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+  }
+}
