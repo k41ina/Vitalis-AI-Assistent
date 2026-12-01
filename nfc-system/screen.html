@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+  <title>Vitalis · Memory screen</title>
+  <link rel="stylesheet" href="screen.css" />
+  <script type="module" src="screen.js"></script>
+</head>
+<body>
+  <!-- Waiting for a bracelet -->
+  <section id="idle" class="view">
+    <div class="clock">
+      <div id="clock-time" class="clock-time">--:--</div>
+      <div id="clock-date" class="clock-date"></div>
+    </div>
+    <div class="scan-prompt">
+      <div class="pulse" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="64" height="64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+          <path d="M17 17a10 10 0 0 1 0 14" />
+          <path d="M23 12a17 17 0 0 1 0 24" />
+          <path d="M29 7a24 24 0 0 1 0 34" />
+          <circle cx="11" cy="24" r="2.5" fill="currentColor" stroke="none" />
+        </svg>
+      </div>
+      <p id="scan-text">Hold your bracelet near the scanner</p>
+    </div>
+    <p id="nfc-status" class="nfc-status" hidden></p>
+  </section>
+
+  <!-- Showing a resident's memories -->
+  <section id="show" class="view" hidden>
+    <div id="stage" class="stage"></div>
+    <div id="tap-layer" class="tap-layer"></div>
+    <p id="hint" class="hint" hidden>Tap the screen to read the message</p>
+    <div id="dots" class="dots" aria-hidden="true"></div>
+    <aside id="note" class="note" hidden>
+      <p id="note-date" class="note-date"></p>
+      <p id="note-text" class="note-text"></p>
+      <p class="note-close">Tap again to close</p>
+    </aside>
+  </section>
+
+  <!-- Loading, empty and error messages -->
+  <section id="message" class="view" hidden>
+    <p id="message-text" class="message-text"></p>
+  </section>
+</body>
+</html>

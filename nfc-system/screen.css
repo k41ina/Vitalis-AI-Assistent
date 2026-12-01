@@ -1,0 +1,134 @@
+:root {
+  --green: #1f8a70;
+  --green-dark: #0f3d33;
+  --ink: #1d2422;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+body.hide-cursor { cursor: none; }
+
+.view { position: fixed; inset: 0; }
+
+/* ---------------------------------------------------------------- Idle */
+
+#idle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8vh;
+  background: radial-gradient(ellipse at 50% 30%, #23735f 0%, var(--green-dark) 70%);
+  text-align: center;
+}
+.clock-time { font-size: clamp(96px, 16vw, 240px); font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.clock-date { font-size: clamp(28px, 3.4vw, 52px); opacity: 0.85; margin-top: 12px; }
+
+.scan-prompt { display: flex; flex-direction: column; align-items: center; gap: 24px; }
+.scan-prompt p { margin: 0; font-size: clamp(30px, 3.6vw, 56px); font-weight: 500; }
+.pulse {
+  display: grid; place-items: center;
+  width: 140px; height: 140px; border-radius: 50%;
+  background: rgb(255 255 255 / 0.14);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(255 255 255 / 0.35); }
+  50%      { box-shadow: 0 0 0 28px rgb(255 255 255 / 0); }
+}
+
+.nfc-status {
+  position: absolute; bottom: 24px; left: 0; right: 0;
+  margin: 0; font-size: 18px; opacity: 0.7;
+}
+
+/* ---------------------------------------------------------------- Slideshow */
+
+.stage { position: absolute; inset: 0; overflow: hidden; transition: filter 0.35s ease; }
+/* Dim the media behind an open note (also hides YouTube's pause overlay clutter) */
+#show.note-open .stage { filter: brightness(0.3) blur(6px); }
+.stage > * { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+.backdrop {
+  object-fit: cover;
+  filter: blur(40px) brightness(0.5);
+  transform: scale(1.15);
+}
+.photo {
+  object-fit: contain;
+  animation: drift var(--photo-seconds, 10s) ease-out forwards;
+}
+@keyframes drift { from { transform: scale(1); } to { transform: scale(1.04); } }
+
+.stage video { object-fit: contain; background: #000; }
+
+.fade-in { animation: fade-in 0.8s ease both; }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* Sits above video iframes so taps reach us, not YouTube/Vimeo */
+.tap-layer { position: absolute; inset: 0; z-index: 2; }
+
+.hint {
+  position: absolute; z-index: 3; left: 50%; bottom: 7vh;
+  transform: translateX(-50%);
+  margin: 0; padding: 18px 32px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.6);
+  font-size: clamp(22px, 2.4vw, 34px);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: hint 10s ease forwards;
+}
+@keyframes hint {
+  0% { opacity: 0; } 10%, 80% { opacity: 1; } 100% { opacity: 0; }
+}
+
+.dots {
+  position: absolute; z-index: 3; top: 24px; left: 0; right: 0;
+  display: flex; justify-content: center; gap: 10px;
+  pointer-events: none;
+}
+.dots span { width: 12px; height: 12px; border-radius: 50%; background: rgb(255 255 255 / 0.4); }
+.dots span.active { background: #fff; }
+
+.note {
+  position: absolute; z-index: 4; left: 50%; bottom: 5vh;
+  width: min(1100px, 90vw);
+  max-height: 80vh; overflow: auto;
+  transform: translateX(-50%);
+  padding: 40px 48px;
+  border-radius: 32px;
+  background: rgb(255 255 255 / 0.97);
+  color: var(--ink);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.4);
+  pointer-events: none;
+  animation: note-in 0.35s ease-out;
+}
+@keyframes note-in { from { opacity: 0; transform: translate(-50%, 40px); } }
+.note-date { margin: 0 0 12px; font-size: clamp(20px, 2vw, 28px); color: var(--green); font-weight: 600; }
+.note-text { margin: 0; font-size: clamp(30px, 3.4vw, 52px); line-height: 1.35; white-space: pre-line; overflow-wrap: anywhere; }
+.note-text.empty { color: #66716d; font-style: italic; }
+.note-close { margin: 24px 0 0; font-size: clamp(18px, 1.6vw, 24px); color: #66716d; }
+
+/* ---------------------------------------------------------------- Messages */
+
+#message {
+  display: grid; place-items: center;
+  padding: 10vw;
+  background: var(--green-dark);
+  text-align: center;
+}
+.message-text { margin: 0; font-size: clamp(34px, 4vw, 64px); line-height: 1.3; }
