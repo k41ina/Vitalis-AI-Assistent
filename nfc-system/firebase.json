@@ -7,6 +7,6 @@
   },
   "hosting": {
     "public": ".",
-    "ignore": ["firebase.json", "*.rules", "README.md", ".*", "**/node_modules/**"]
+    "ignore": ["firebase.json", "*.rules", "README.md", "serve.py", "arduino/**", ".*", "**/node_modules/**"]
   }
 }
