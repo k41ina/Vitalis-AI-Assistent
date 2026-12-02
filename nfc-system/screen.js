@@ -1,10 +1,12 @@
 // Memory screen for the home. Waits for a bracelet scan, then shows that
 // resident's photos and videos full screen. Tapping shows the note.
 //
-// A bracelet scan can arrive in three ways:
-//   1. USB NFC reader in keyboard mode: it "types" the number and presses Enter.
-//   2. Web NFC (Chrome on Android): reads a Text or URL record on the tag.
-//   3. For testing: screen.html?resident=12345678, or type 8 digits + Enter.
+// A bracelet scan can arrive in four ways:
+//   1. Arduino + RC522 over USB (arduino/nfc-reader): Web Serial in desktop
+//      Chrome/Edge. Click "Connect scanner" once; after that it reconnects by itself.
+//   2. USB NFC reader in keyboard mode: it "types" the number and presses Enter.
+//   3. Web NFC (Chrome on Android): reads a Text or URL record on the tag.
+//   4. For testing: screen.html?resident=12345678, or type 8 digits + Enter.
 //
 // Keyboard (staff/testing): ←/→ step through memories, Esc returns to the start screen.
 //
@@ -28,6 +30,10 @@ const TEXT = {
   nfcEnable: "Tap the screen once to turn on the bracelet scanner",
   nfcReady: "",
   nfcFailed: "The bracelet scanner couldn't start",
+  readerStarting: "Starting the bracelet scanner…",
+  readerWiring: "The scanner is connected, but the NFC reader isn't responding. Check its wiring.",
+  readerLost: "The bracelet scanner was disconnected. Plug it back in.",
+  readerBusy: "The scanner couldn't be opened. Close any other program using it (such as the Arduino Serial Monitor).",
 };
 
 const $ = (id) => document.getElementById(id);
@@ -385,7 +391,7 @@ function handleScan(raw) {
   startSession(number);
 }
 
-// 1. USB readers in keyboard mode (and manual testing): digits then Enter.
+// 2. USB readers in keyboard mode (and manual testing): digits then Enter.
 let keyBuffer = "";
 let lastKeyAt = 0;
 document.addEventListener("keydown", (e) => {
@@ -408,14 +414,107 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// 2. Web NFC (Chrome on Android). Starting it needs one tap on the screen.
 const nfcStatus = $("nfc-status");
+
+function setStatus(text) {
+  nfcStatus.textContent = text;
+  nfcStatus.hidden = !text;
+}
+
+// 1. Arduino + RC522 over USB serial (Web Serial: desktop Chrome/Edge).
+// The sketch sends one line per event: READY, MISSING, RESIDENT:12345678, UNKNOWN:<uid>.
+const SERIAL_FILTERS = [
+  { usbVendorId: 0x2341 }, // Arduino
+  { usbVendorId: 0x2a03 }, // Arduino (arduino.org / Genuino)
+  { usbVendorId: 0x1a86 }, // CH340 clones
+  { usbVendorId: 0x10c4 }, // CP210x clones
+];
+const connectButton = $("connect-reader");
+let serialPort = null;
+
+function handleReaderLine(line) {
+  if (line.startsWith("RESIDENT:")) {
+    handleScan(line.slice("RESIDENT:".length));
+  } else if (line.startsWith("UNKNOWN:")) {
+    console.info("Tag without a resident number, UID", line.slice("UNKNOWN:".length));
+    handleScan("");
+  } else if (line.startsWith("READY")) {
+    setStatus("");
+  } else if (line.startsWith("MISSING")) {
+    setStatus(TEXT.readerWiring);
+  } else if (line) {
+    console.debug("Scanner:", line);
+  }
+}
+
+async function openSerial(port) {
+  if (serialPort) return;
+  try {
+    await port.open({ baudRate: 115200 });
+  } catch (err) {
+    console.error(err);
+    setStatus(TEXT.readerBusy);
+    connectButton.hidden = false;
+    return;
+  }
+  serialPort = port;
+  connectButton.hidden = true;
+  setStatus(TEXT.readerStarting); // the Uno restarts when the port opens; READY follows
+  readSerialLines(port);
+}
+
+async function readSerialLines(port) {
+  const decoder = new TextDecoderStream();
+  const piped = port.readable.pipeTo(decoder.writable).catch(() => {});
+  const reader = decoder.readable.getReader();
+  let buffer = "";
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += value;
+      let newline;
+      while ((newline = buffer.indexOf("\n")) !== -1) {
+        handleReaderLine(buffer.slice(0, newline).trim());
+        buffer = buffer.slice(newline + 1);
+      }
+    }
+  } catch (err) {
+    console.warn("Scanner connection ended", err);
+  } finally {
+    reader.releaseLock();
+    await piped;
+    await port.close().catch(() => {});
+    serialPort = null;
+    setStatus(TEXT.readerLost);
+    connectButton.hidden = false;
+  }
+}
+
+if ("serial" in navigator) {
+  // Reconnect to a scanner this browser was already allowed to use.
+  navigator.serial.getPorts().then((ports) => {
+    const port = ports.find((p) => SERIAL_FILTERS.some((f) => f.usbVendorId === p.getInfo().usbVendorId));
+    if (port) openSerial(port);
+    else connectButton.hidden = false;
+  });
+  // Scanner plugged (back) in.
+  navigator.serial.addEventListener("connect", (e) => openSerial(e.target));
+
+  connectButton.addEventListener("click", async () => {
+    try {
+      openSerial(await navigator.serial.requestPort({ filters: SERIAL_FILTERS }));
+    } catch (err) {
+      // Usually the picker was closed without choosing a port.
+      console.warn("No scanner chosen", err);
+    }
+  });
+}
+
+// 3. Web NFC (Chrome on Android). Starting it needs one tap on the screen.
 let nfcStarted = false;
 
-if ("NDEFReader" in window) {
-  nfcStatus.textContent = TEXT.nfcEnable;
-  nfcStatus.hidden = false;
-}
+if ("NDEFReader" in window) setStatus(TEXT.nfcEnable);
 
 async function startWebNfc() {
   if (nfcStarted || !("NDEFReader" in window)) return;
@@ -423,7 +522,7 @@ async function startWebNfc() {
   try {
     const reader = new NDEFReader();
     await reader.scan();
-    nfcStatus.hidden = true;
+    setStatus("");
     reader.addEventListener("reading", ({ message }) => {
       const texts = message.records
         .filter((r) => r.recordType === "text" || r.recordType === "url")
@@ -434,14 +533,16 @@ async function startWebNfc() {
   } catch (err) {
     console.error(err);
     nfcStarted = false;
-    nfcStatus.textContent = TEXT.nfcFailed;
+    setStatus(TEXT.nfcFailed);
   }
 }
 
 // First touch: go full screen, start Web NFC, keep the display awake.
 document.addEventListener(
   "pointerdown",
-  () => {
+  (e) => {
+    // Going full screen uses up the click, and the scanner picker needs it.
+    if (e.target.closest?.("#connect-reader")) return;
     document.documentElement.requestFullscreen?.().catch(() => {});
     startWebNfc();
     keepAwake();
@@ -458,6 +559,6 @@ async function keepAwake() {
 document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && keepAwake());
 keepAwake();
 
-// 3. Testing: screen.html?resident=12345678
+// 4. Testing: screen.html?resident=12345678
 showView("idle");
 if (params.get("resident")) handleScan(params.get("resident"));

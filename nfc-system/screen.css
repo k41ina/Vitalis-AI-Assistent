@@ -55,6 +55,18 @@ body.hide-cursor { cursor: none; }
   margin: 0; font-size: 18px; opacity: 0.7;
 }
 
+/* Staff-only: pairs the USB scanner the first time */
+.connect-reader {
+  position: absolute; right: 24px; bottom: 24px;
+  font: inherit; font-size: 18px;
+  padding: 12px 20px;
+  border: 1px solid rgb(255 255 255 / 0.5);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+  cursor: pointer;
+}
+
 /* ---------------------------------------------------------------- Slideshow */
 
 .stage { position: absolute; inset: 0; overflow: hidden; transition: filter 0.35s ease; }

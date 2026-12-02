@@ -13,11 +13,13 @@ Plain HTML/CSS/JS with no build step. Firebase (Firestore + Cloud Storage) is lo
 | `db.js` | All database code, shared by both |
 | `firebase-config.js` | Firebase project config (public by design) |
 | `firestore.rules`, `storage.rules` | Security rules (validation, 8-digit numbers, images ≤ 10 MB) |
+| `arduino/nfc-reader/` | Arduino sketch for the RC522 bracelet reader |
+| `serve.py` | Local test server (no caching, so edits show on reload) |
 
 ## Run locally
 
 ```bash
-python3 -m http.server 5174
+python3 serve.py
 ```
 
 - Family website: http://localhost:5174
@@ -43,12 +45,87 @@ is scanned (it switches to that resident).
 
 | Setup | How it works |
 | --- | --- |
-| **USB NFC reader** (any screen/PC) | Use a reader in *keyboard mode* (also called "keyboard wedge"), set to output the tag's **text/NDEF content**, not its serial number. It types the number and presses Enter. |
+| **Arduino + RC522** (what this project uses) | See [Bracelet reader](#bracelet-reader-arduino--rc522) below. Connects to Chrome or Edge on a computer through Web Serial. |
+| **Ready-made USB NFC reader** | Use a reader in *keyboard mode* (also called "keyboard wedge"), set to output the tag's **text/NDEF content**, not its serial number. It types the number and presses Enter. |
 | **Android tablet** | Chrome's built-in Web NFC. Tap the screen once after it starts to turn the scanner on (Chrome requires that). |
 | **Testing** | Open `screen.html?resident=12345678`, or type 8 digits and press Enter. |
 
-**Writing the bracelets:** with the free *NFC Tools* app on a phone, choose *Write → Add a record →
-Text* and enter the 8-digit resident number. A URL that contains the number also works.
+**Writing the bracelets with a phone** (NTAG213/215/216 stickers only): with the free *NFC Tools*
+app, choose *Write → Add a record → Text* and enter the 8-digit resident number. A URL that
+contains the number also works. Phones can't write the MIFARE Classic cards and fobs that come with
+RC522 kits; use the Arduino for those (see below).
+
+## Bracelet reader (Arduino + RC522)
+
+An Arduino Uno with an RC522 (RFID-RC522 / HW-126) reads the resident number from a tag and sends
+it to the memory screen over USB.
+
+### Wiring
+
+The RC522 can't be plugged straight into the Uno's headers; connect it with 7 female-to-male
+jumper wires. **Use 3.3V, not 5V or VIN**, or the reader can be damaged.
+
+| RC522 | Uno |
+| --- | --- |
+| SDA | 10 |
+| SCK | 13 |
+| MOSI | 11 |
+| MISO | 12 |
+| IRQ | not connected |
+| GND | GND |
+| RST | 9 |
+| 3.3V | 3.3V |
+
+### Upload the sketch
+
+With the [Arduino IDE](https://www.arduino.cc/en/software): install the **MFRC522** library
+(Tools → Manage Libraries), open `arduino/nfc-reader/nfc-reader.ino`, choose *Arduino Uno* and
+upload. Or with the command line:
+
+```bash
+brew install arduino-cli
+arduino-cli core install arduino:avr
+arduino-cli lib install MFRC522
+arduino-cli compile -b arduino:avr:uno arduino/nfc-reader
+arduino-cli upload -b arduino:avr:uno -p /dev/cu.usbmodem1101 arduino/nfc-reader
+```
+
+Run `arduino-cli board list` to find your port if it isn't `/dev/cu.usbmodem1101`.
+
+### Connect it to the screen
+
+1. Open `screen.html` in **Google Chrome** or **Edge** on the computer the Arduino is plugged into.
+   Safari, Firefox and phones don't support USB serial.
+2. Click **Connect scanner** (bottom right of the start screen) and choose the Arduino / Genuino Uno.
+3. Chrome remembers it: from then on the page connects by itself whenever it opens or the Arduino
+   is plugged back in.
+
+Only one program can use the Arduino at a time, so close the Arduino Serial Monitor first.
+
+### Writing a tag with the Arduino
+
+Works with the white card and blue key fob from RC522 kits (MIFARE Classic, written to block 4)
+and with NTAG stickers (written as an NFC Text record, so phones can read them too).
+
+1. Close the screen page so the port is free.
+2. Open the Serial Monitor (Arduino IDE, 115200 baud) or run
+   `arduino-cli monitor -p /dev/cu.usbmodem1101 --config baudrate=115200`.
+3. Send `WRITE:12345678` (the resident number), then hold the tag on the reader until you see
+   `WRITTEN:12345678`. Send `CANCEL` to stop waiting.
+
+### Serial messages
+
+The sketch sends one line per event at 115200 baud:
+
+| Line | Meaning |
+| --- | --- |
+| `READY v=0x92` | Reader found at startup |
+| `MISSING:...` | RC522 not responding: check the wiring |
+| `RESIDENT:12345678` | A tag with a resident number was scanned |
+| `UNKNOWN:04A1B2C3` | A tag without a resident number (its UID) |
+| `WAITING:...` / `WRITTEN:...` / `ERROR:...` | Tag writing |
+
+The same tag isn't reported twice within 3 seconds.
 
 ### Options and keys
 
