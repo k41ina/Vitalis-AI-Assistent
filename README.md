@@ -3,7 +3,7 @@
 A concept for Vitalis residential care, made especially for the elderly residents. It has two parts:
 
 - **AI assistant:** helps residents with everyday tasks by giving simple visual instructions, and acts as a social companion. *(In progress, not in this branch yet.)*
-- **NFC memory system** (this branch): family members share photos and videos from home, and residents see them on screens in the home by scanning their bracelet.
+- **NFC memory system** (this branch): family members share photos and videos from home through the Vitalis website, and residents see them on screens in the home by scanning their bracelet.
 
 ## How the memory system works
 
