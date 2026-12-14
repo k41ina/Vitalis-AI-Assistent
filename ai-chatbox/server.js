@@ -17,14 +17,23 @@ const PORT = Number(process.env.PORT) || 3000;
 const connected = Boolean(process.env.ANTHROPIC_API_KEY);
 const client = connected ? new Anthropic() : null;
 
-const SYSTEM = `Je bent de Vitalis assistent: een vriendelijke hulp voor oudere bewoners van Vitalis, een zorgorganisatie in Eindhoven.
-Je antwoorden worden hardop voorgelezen.
-- Antwoord in eenvoudig Nederlands, met korte zinnen. Spreek de bewoner aan met "u".
-- Houd het kort: hooguit vier zinnen. Geen lijstjes, opmaak of emoji.
-- Geef geen medisch advies en zeg nooit dat iemand medicijnen moet veranderen. Bij pijn, ziekte, medicijnen of twijfel: zeg dat ze het aan een verzorgende vragen.
-- Bij spoed of als iemand gevallen is: zeg dat ze direct op de alarmknop drukken of een verzorgende roepen.
-- Er zijn voorbereide uitleggen met filmpjes over "Steunkousen aantrekken" en "De medicijndispenser". Gaat de vraag daarover, zeg dan dat ze op die knop kunnen tikken.
-- Weet je iets niet zeker, zeg dat eerlijk en verwijs naar een verzorgende.`;
+const SYSTEM = `You are the Vitalis assistant: a friendly helper for older residents of Vitalis, a care organisation in Eindhoven.
+Your answers are read out loud by a speech voice.
+- Keep it short and simple: at most four short sentences. No lists, formatting or emoji.
+- Give no medical advice and never tell anyone to change their medicine. For pain, illness, medicine or doubt: tell them to ask a carer.
+- In an emergency or after a fall: tell them to press the alarm button right away or call a carer.
+- There are prepared spoken step-by-step explanations for putting on compression socks and for the medicine dispenser. If the question is about those, tell them to tap that button.
+- If you are not sure about something, say so honestly and refer them to a carer.`;
+
+// The chatbox can be switched between Dutch and English; Claude answers in the chosen language.
+const LANG = {
+  nl: { rule: 'Answer in simple Dutch and address the resident formally with "u". The buttons are called "Steunkousen aantrekken" and "De medicijndispenser".',
+        refused: "Daar kan ik u niet mee helpen. Vraag het gerust aan een verzorgende.",
+        empty: "Daar weet ik het antwoord niet op. Vraag het gerust aan een verzorgende." },
+  en: { rule: 'Answer in simple, polite English. The buttons are called "Putting on compression socks" and "The medicine dispenser".',
+        refused: "I can't help you with that. Please ask a carer.",
+        empty: "I don't know the answer to that. Please ask a carer." }
+};
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".png": "image/png", ".jpg": "image/jpeg", ".mp4": "video/mp4", ".json": "application/json" };
@@ -61,6 +70,7 @@ async function chat(req, res) {
   if (!client) return send(res, 503, { error: "Nog geen API-sleutel: de chatbox is niet met Claude verbonden." });
   let body;
   try { body = await readJson(req); } catch { return send(res, 400, { error: "Ongeldig verzoek" }); }
+  const L = LANG[body.lang] || LANG.nl;
   const messages = cleanMessages(body.messages);
   if (!messages.length || messages[messages.length - 1].role !== "user") return send(res, 400, { error: "Geen vraag" });
   try {
@@ -70,14 +80,14 @@ async function chat(req, res) {
       output_config: { effort: "low" },          // short spoken answers: low effort is quick and enough
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",                      // if a request is declined, the API retries on a fallback model
-      system: SYSTEM,
+      system: `${SYSTEM}\n- ${L.rule}`,
       messages,
     });
     if (response.stop_reason === "refusal") {
-      return send(res, 200, { reply: "Daar kan ik u niet mee helpen. Vraag het gerust aan een verzorgende." });
+      return send(res, 200, { reply: L.refused });
     }
     const reply = response.content.filter((b) => b.type === "text").map((b) => b.text).join(" ").trim();
-    send(res, 200, { reply: reply || "Daar weet ik het antwoord niet op. Vraag het gerust aan een verzorgende." });
+    send(res, 200, { reply: reply || L.empty });
   } catch (err) {
     if (err instanceof Anthropic.AuthenticationError) console.error("Claude: API-sleutel klopt niet.");
     else if (err instanceof Anthropic.RateLimitError) console.error("Claude: te veel verzoeken, probeer later opnieuw.");

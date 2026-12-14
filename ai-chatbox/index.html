@@ -7,41 +7,39 @@
 <link rel="stylesheet" href="chatbox.css">
 </head>
 <body>
+<!-- All visible texts are filled in by chatbox.js from content.js (Dutch or English). -->
 <main class="app">
   <header class="top">
     <div>
       <div class="brand">Vitalis</div>
-      <div class="sub">Uw assistent</div>
+      <div class="sub"></div>
     </div>
     <div class="top__right">
-      <span class="status" id="status" title="Verbinding met Claude">Claude: niet verbonden</span>
-      <button class="btn btn--ghost" id="howBtn">❓ Hoe werkt het?</button>
-      <button class="btn btn--ghost" id="muteBtn" aria-pressed="false">🔊 Stem aan</button>
+      <span class="status" id="status"></span>
+      <button class="btn btn--ghost" id="langBtn"></button>
+      <button class="btn btn--ghost" id="howBtn"></button>
+      <button class="btn btn--ghost" id="muteBtn" aria-pressed="false"></button>
     </div>
   </header>
 
   <!-- Shown while there is no API key: the AI chat only works once connected to Claude. -->
-  <div class="notice" id="notice">
-    <strong>Nog geen API-sleutel.</strong>
-    Het AI-gesprek kunnen we alleen testen als de chatbox met Claude is verbonden.
-    Tot die tijd geeft de assistent alleen de voorbereide antwoorden (steunkousen en medicijndispenser).
-  </div>
+  <div class="notice" id="notice"></div>
 
   <section class="chat" id="chat" aria-live="polite"></section>
 
   <div class="topics" id="topics"></div>
 
   <form class="composer" id="composer" autocomplete="off">
-    <button type="button" class="btn btn--mic" id="micBtn" aria-label="Spreek uw vraag in">🎤</button>
-    <input id="input" type="text" placeholder="Typ hier uw vraag…" aria-label="Uw vraag">
-    <button type="submit" class="btn">Stuur</button>
+    <button type="button" class="btn btn--mic" id="micBtn">🎤</button>
+    <input id="input" type="text">
+    <button type="submit" class="btn" id="sendBtn"></button>
   </form>
 
-  <div class="listening" id="listening" hidden><span class="dot"></span> Ik luister…</div>
+  <div class="listening" id="listening" hidden><span class="dot"></span> </div>
 
-  <!-- Browsers only allow speech after a tap, so the first tap starts the voice explanation. -->
+  <!-- Browsers only allow speech after a tap, so the first tap starts the spoken explanation. -->
   <div class="start" id="start">
-    <button class="btn btn--start" id="startBtn">Tik hier om te beginnen</button>
+    <button class="btn btn--start" id="startBtn"></button>
   </div>
 </main>
 <script src="content.js"></script>

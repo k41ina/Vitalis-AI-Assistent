@@ -25,10 +25,9 @@ body{font-family:Inter,system-ui,"Segoe UI",sans-serif;color:var(--ink);backgrou
 
 /* step card inside the chat */
 .step{align-self:stretch;display:flex;gap:18px;background:#fff;border-radius:20px;box-shadow:0 0 0 2px #e2dbcd;overflow:hidden}
-.step__pic{position:relative;flex:0 0 42%;background:#efe7d8;min-height:240px}
-.step__pic video,.step__pic img{position:absolute;inset:0}
-.step__pic video,.step__pic img{width:100%;height:100%;object-fit:cover;display:block}
-.step__num{position:absolute;top:10px;left:10px;width:46px;height:46px;border-radius:50%;background:var(--green);color:#fff;
+.step__side{flex:0 0 110px;background:#efe7d8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px 0}
+.step__icon{font-size:44px}
+.step__num{width:56px;height:56px;border-radius:50%;background:var(--green);color:#fff;
   display:grid;place-items:center;font:700 22px Inter,sans-serif;z-index:2}
 .step__body{flex:1;padding:16px 18px 16px 0;display:flex;flex-direction:column;gap:10px}
 .step__body h3{font-size:22px}
