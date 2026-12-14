@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vitalis AI-assistent</title>
+<link rel="stylesheet" href="chatbox.css">
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <div>
+      <div class="brand">Vitalis</div>
+      <div class="sub">Uw assistent</div>
+    </div>
+    <div class="top__right">
+      <span class="status" id="status" title="Verbinding met Claude">Claude: niet verbonden</span>
+      <button class="btn btn--ghost" id="howBtn">❓ Hoe werkt het?</button>
+      <button class="btn btn--ghost" id="muteBtn" aria-pressed="false">🔊 Stem aan</button>
+    </div>
+  </header>
+
+  <!-- Shown while there is no API key: the AI chat only works once connected to Claude. -->
+  <div class="notice" id="notice">
+    <strong>Nog geen API-sleutel.</strong>
+    Het AI-gesprek kunnen we alleen testen als de chatbox met Claude is verbonden.
+    Tot die tijd geeft de assistent alleen de voorbereide antwoorden (steunkousen en medicijndispenser).
+  </div>
+
+  <section class="chat" id="chat" aria-live="polite"></section>
+
+  <div class="topics" id="topics"></div>
+
+  <form class="composer" id="composer" autocomplete="off">
+    <button type="button" class="btn btn--mic" id="micBtn" aria-label="Spreek uw vraag in">🎤</button>
+    <input id="input" type="text" placeholder="Typ hier uw vraag…" aria-label="Uw vraag">
+    <button type="submit" class="btn">Stuur</button>
+  </form>
+
+  <div class="listening" id="listening" hidden><span class="dot"></span> Ik luister…</div>
+
+  <!-- Browsers only allow speech after a tap, so the first tap starts the voice explanation. -->
+  <div class="start" id="start">
+    <button class="btn btn--start" id="startBtn">Tik hier om te beginnen</button>
+  </div>
+</main>
+<script src="content.js"></script>
+<script src="chatbox.js"></script>
+</body>
+</html>
