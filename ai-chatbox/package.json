@@ -1,0 +1,13 @@
+{
+  "name": "vitalis-ai-chatbox",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Vitalis AI-chatbox with voice: explains tasks step by step (compression socks, medicine dispenser)",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "latest"
+  }
+}
